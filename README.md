@@ -2,11 +2,12 @@
 
 # ImmortalWrt for ZTE SR1010
 
-本仓库基于原项目 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) 的
-[v25.12.1](https://github.com/immortalwrt/immortalwrt/releases/tag/v25.12.1) 版本进行适配，
-专用于 **ZTE SR1010（ZX279133 SoC）**。
+本仓库基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) 的
+[v25.12.1](https://github.com/immortalwrt/immortalwrt/releases/tag/v25.12.1) 源进行适配，
+专用于 **ZTE SR1010（星云 max，ZX279133 SoC）**。
 
-在此，大力感谢 [@fxfall](https://github.com/fxfall) 提交的一系列PR，帮助此项目进一步完善了星云max的openwrt固件
+感谢 [@fxfall](https://github.com/fxfall) 提交的一系列 PR，帮助完善星云 max 的 OpenWrt 固件；
+也感谢 [@cnjn](https://github.com/cnjn) 的原始适配工作。
 
 生成的是**原厂升级包格式**的可刷写镜像：同一个 `.bin` 既能在原厂网页、LuCI
 “备份/升级固件”页面或 `zte-fwslot` 里安装，路由器里的原厂系统和 ImmortalWrt
@@ -15,146 +16,126 @@
 - 架构：ARM64
 - SoC：ZTE ZX279133
 - 设备：ZTE/ZXSLC SR1010
-- 外部内核：Linux 7.3.0（`linux-7.3` 分支）
-- Web 管理：完整 LuCI，简体中文，默认 Design 主题，另带可选的 Argon 和 AeroWRT（华硕风格）主题
-- 网络：IPv6、硬件流量卸载、WireGuard、ZeroTier、dae 2.1.1
-- 多 WAN：mwan3 负载均衡与故障切换，`luci-app-syncdial` 单线多拨（默认都不生效，配置后才起作用）
-- 组播：omcproxy（IGMPv3/MLDv2，IPv4 和 IPv6），mcfast 用 eBPF 在入口直接转发已路由的组播流（PPPoE 下约 700 Mbit/s）
-- 存储共享：USB 盘通过 ksmbd（SMB）共享，`wsdd2` 让 Windows 的“网络”里能看到路由器
-- Mesh：内置 ZTE mesh 控制器（zte-mesh），中兴 mesh 子路由可以通过有线回程加入；默认启用，下发给子路由的 Wi-Fi 默认名称 `ImmortalWrt`、密码 `00000000`，在 LuCI“网络 → 中兴组网”里修改
-- 覆盖层放在 `Plugin` 分区的 `.owrt` 子目录，与原厂文件共存，恢复出厂不会删除原厂文件
-- 固件更新：每天检查一次本仓库的 GitHub 发布，有新固件时在概览页提醒，在“系统 → 固件更新”里一键下载、校验并升级；可以关闭自动检查
-- 另提供只在内存中运行的 FIT initramfs 镜像，用于调试
+- 内核：Linux 7.3（外部内核树）
 
 > 本仓库是面向 SR1010 的设备适配分支，不是 ImmortalWrt 官方仓库。
 > ImmortalWrt 的通用文档、软件包和其他设备支持请参考
 > [ImmortalWrt 原项目](https://github.com/immortalwrt/immortalwrt)。
 
-## 获取源码
-git clone --branch master https://github.com/cnjn/immortalwrt
+## 当前固件
 
+| 项 | 值 |
+| --- | --- |
+| 文件名 | `ZTE-SR1010.BIN` |
+| 大小 | 25.64 MiB（26,884,370 字节） |
+| sha256 | `8adecc426d4172663069c4ca5d3a313b167449aa34975d8a71447f03999c043a` |
+| 默认 LAN | `10.0.0.10/24` |
+| 默认 WiFi | SSID `ZTE`，WPA2/WPA3 混合（`sae-mixed`），密码 `12345678` |
+| 默认 DHCP | 起始 `.21`，数量 180（到 `.200`），租约 2 小时 |
+| 默认主题 | Bootstrap（唯一主题） |
+| 代理 | 无（honk / dae / FlowProxy 均已移除，代理交给旁路设备） |
 
-## 编译
+| 类别 | 内容 | 状态 |
+| --- | --- | --- |
+| **网络** | 默认 LAN `10.0.0.10/24`，IPv6，硬件流量卸载 | ✅ |
+| **WiFi** | `ZTE` / WPA2/WPA3 混合（`sae-mixed`） / `12345678` | ✅ |
+| **DHCP** | 起始 `.21`，数量 180，租约 2 小时 | ✅ |
+| **主题** | Bootstrap（唯一） | ✅ |
+| **VPN** | ZeroTier、WireGuard（`wireguard-tools`、`kmod-wireguard`、`luci-proto-wireguard`） | ✅ |
+| **组播** | `omcproxy`、`rtp2httpd`、`mcfast` + LuCI 页面（IPTV） | ✅ |
+| **组网** | 中兴组网（`zte-mesh` + launcher：`ns-run`、`mesh-search`、`attach`、`wlan-sync`） | ✅ |
+| **多 WAN** | `mwan3` 负载均衡/故障切换、`luci-app-syncdial` 单线多拨 | ✅ |
+| **存储共享** | `ksmbd`（SMB）+ `wsdd2`、USB 存储 | ✅ |
+| **其他** | DDNS、UPnP、WOL、流量统计、`luci-app-zte-fwslot`、ttyd、tmux、rsync、dig、iftop、nload、htop | ✅ |
+| **已移除** | dae、honk、FlowProxy（代理分流）、LXC、fwupdate、Argon/AeroWRT/Design 主题、`v2ray-geoip`/`v2ray-geosite` | ❌ |
 
-先按照 [ImmortalWrt 官方构建文档](https://immortalwrt.org/docs/guide-developer/toolchain/install-buildsystem)
-安装当前 Linux 发行版所需的编译依赖，然后执行：
+内核仍保留 honk / eBPF 代理所需的能力（`FUNCTION_TRACER`、BTF、`NFT_QUEUE`、
+`NETFILTER_NETLINK_QUEUE`、`INET_DIAG`、veth），方便以后把本机当旁路使用。
+
+## 默认设置
+
+- LuCI：<http://10.0.0.10/>，用户名 `root`，默认密码为空
+- WiFi：`ZTE`，WPA2/WPA3 混合，密码 `12345678`（2.4G/5G 同名）
+- DHCP：`10.0.0.21` – `10.0.0.200`，租约 2 小时
+- 主题：Bootstrap
+- 状态灯：WAN 能上网时为白色，否则红色；插口旁的灯跟随各端口连接状态
+
+以上默认值写在只读固件层（`/etc/uci-defaults/98-sr1010-defaults` 与
+`wifi-scripts` 的生成脚本），**首次启动和恢复出厂设置时自动应用**；普通重启不会覆盖
+已经改过的配置。
+
+## 从源码构建
 
 ```sh
-cd immortalwrt
+git clone --branch master https://github.com/xiealon/ZTE-SR1010
+cd ZTE-SR1010
 
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
 make -j$(nproc)
+```
 
-dae 的 eBPF 程序由主机上的 `clang` 编译，需要先安装带 BPF 目标的 clang 和 LLVM。
+产物位于 `bin/targets/zte/zx279133/`，其中 `*-squashfs-sysupgrade.bin` 就是原厂格式升级包。
 
-编译产物位于 `bin/targets/zte/zx279133 已经解除原厂 U-Boot 对内核约 8 MiB 的限制。
+构建环境备忘（Ubuntu 26.04 + gcc 15 实测）：
 
-```text
-immortalwrt-zte-zx279133-zte_zxslc-sr1010-squashfs-sysupgrade.bin
-
-
+- `tools/tar`：`you should not run configure as root` → 加 `FORCE_UNSAFE_CONFIGURE=1`
+- `linux-atm`：`linux/atmsvc.h: No such file` → 先跑 `scripts/prepare-atm-headers.sh`
+- `libbpf`：`unknown type name '__u128'` → 仓库已带 `package/libs/libbpf/patches/100-u128-types.patch`
+- `mcfast`：`opt-21-not-found` → 主机装 `llvm-21`
+- `package/install`：`find: The relative path ... is insecure` → WSL 里去掉 Windows 的 PATH，
+  `export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`
 
 ## 刷机与切换
 
-- LuCI“系统 → 备份/升级固件”或 `sysupgrade`：写入非运行槽位并重启进入。
-- LuCI“系统 → 固件槽位”或 `zte-fwslot switch`：让另一个槽位成为下次启动，
-  例如回到原厂系统。切换前会按原厂头部的 CRC 检查该槽位：U-Boot 选中了却起不来的槽，
-  不会自动换成另一个（内核超过原厂 U-Boot 的限制时实测如此）。
-- 从原厂系统回到 ImmortalWrt：在原厂网页里再刷一次镜像。**不要用原厂的 `fw_flashing -v switch`**：
-  它就地改写另一个槽的版本头而不先擦除，NAND 只能把位从 1 变 0，写进去的是新旧字节按位与的结果，
-  序号不会变大、CRC2 也会错，工具却报告成功。已在实机上验证，预测的字节与实测一致。
-- LuCI“系统 → 固件更新”：路由器每天检查一次本仓库的 GitHub 发布（开机几分钟后先查一次），
-  有新固件时概览页最上面会出现提醒，可以选择不再提醒这个版本。确认后下载镜像、
-  按 GitHub 公布的 SHA-256 校验，再用 `sysupgrade` 安装。页面里可以关闭自动检查，
-  也可以设置下载镜像（GitHub 的下载地址在国内经常连不上）和 HTTP 代理。命令行是 `fwupdate`。
-- 复位键：短按重启，按住 5 秒恢复出厂设置。
+- 原厂网页“升级”、LuCI“系统 → 备份/升级固件”或 `sysupgrade`：写入非运行槽位并重启进入
+- LuCI“系统 → 固件槽位”或 `zte-fwslot switch`：让另一个槽位成为下次启动（例如回到原厂系统）
+- 从原厂系统回到 ImmortalWrt：在原厂网页里再刷一次镜像。**不要用原厂的 `fw_flashing -v switch`**
+- 复位键：短按重启，按住 5 秒恢复出厂设置
 
-## 默认设置
+如果设备上的代理/插件把网络弄坏、LuCI 和 SSH 都进不去，用 failsafe：
 
-- LAN 地址：<http://10.0.0.10/>，用户名 `root`，默认密码为空
-- 状态灯：WAN 能上网时为白色，否则为红色；插口旁的五个灯跟随各自端口的连接状态
+1. 断电，按住 reset 上电，指示灯快闪后松开
+2. 网线接 LAN 口，电脑设静态 `192.168.1.2/24`、网关 `192.168.1.1`
+3. `ssh root@192.168.1.1`（无密码）→ `mount_root`
+4. `scp ZTE-SR1010.BIN root@192.168.1.1:/tmp/fw.bin`
+5. `sysupgrade -n /tmp/fw.bin`（`-n` 不保留配置）
+
+## 中兴组网注意
+
+组网的 `ns-run` 会检查 `/sys/module/veth`，所以 **veth 必须保持为可加载模块（`=m`）**。
+如果把它编进内核，该路径消失，控制器会以 `private-service-network errno=2` 反复重启。
 
 ## 网络性能
 
-设备上实测（括号里标明的来自内核仓库的记录）：
+设备上实测：
 
-- 板子接收（多条 TCP 流）：2.5G 的 LAN 口约 2.2G，已是 TCP 在 2.5G 上上限的 94%，两个接收队列都在工作（WAN 口记录为 2.35G）。
-- 硬件流量卸载接管的路由/NAT 流量（IPoE、PPPoE、单口多拨、LAN 口当第二 WAN）几乎不占 CPU：主 WAN 单向上行 2.35G、下行 1.93G（下行受测试机 USB 网卡限制），双向 2335/1880 Mbit/s。
-- 路由器自己发出的 TCP：单流约 1.4G，四流约 1.9G，两个核都满。驱动没有 SG 和 TSO，这部分被 CPU 拷贝和分段；
-  不能硬件卸载的流量（dae、代理）走这条路径。
-- 交换芯片的 LAN 口协商暂停（与原厂一致）。网络处理器按原厂跑在 416 MHz 后，多流上传 2.35G 且交换芯片不发 PAUSE；单向下载会照办客户端网卡发来的 PAUSE（实测 1.93G，原厂 1.89G）。
+- 板子接收（多条 TCP 流）：2.5G 的 LAN 口约 2.2G，两个接收队列都在工作
+- 硬件流量卸载接管的路由/NAT 流量几乎不占 CPU：主 WAN 单向上行 2.35G、下行 1.93G
+  （下行受测试机 USB 网卡限制），双向 2335/1880 Mbit/s
+- 路由器自己发出的 TCP：单流约 1.4G，四流约 1.9G，两个核都满
+- 不能硬件卸载的流量（代理等）走 CPU 路径
 
 ## 内存启动（initramfs）
 
-调试时可以改用只在内存中运行的镜像，它不会改动闪存：
-产物是 `bin/targets/zte/zx279133/immortalwrt-zte-zx279133-zte_zxslc-sr1010-initramfs.itb`。
-
-不要将 ITB 加载到 `0x82000000`，该地址可能与展开后的内核重叠。建议使用：
+调试时可以改用只在内存中运行的镜像，不会改动闪存：
 
 ```text
 immortalwrt-zte-zx279133-zte_zxslc-sr1010-initramfs.itb
 bootm 0x88000000
 ```
 
-内核和设备树的 load/entry 地址为 `0x80200000`。
-
-内存启动后的信息：
-
-- 串口：`115200n8`
-- LAN：`lan1`–`lan4`
-- LAN 地址：<http://10.0.0.10/>（initramfs 镜像）
-- WAN：`eth0`
+内核和设备树的 load/entry 地址为 `0x80200000`；串口 `115200n8`，LAN 口为
+`lan1`–`lan4`，WAN 为 `eth0`，LAN 地址同样是 `10.0.0.10`。
 
 ## 注意事项
 
 initramfs 镜像仅在 RAM 中运行，重启后修改会丢失，不要当作可刷写的镜像使用。
-可刷写镜像里，经实机验证过的有：补丁后的 U-Boot 启动、网口、LuCI、从原厂网页安装、
-用 `zte-fwslot switch` 命令行切换到原厂系统、硬件流量卸载；
-尚未在实机上试过的有：LuCI 的“固件槽位”页面、复位键、指示灯的新行为（状态灯跟随 WAN、插口灯）。
+已实机验证：补丁后的 U-Boot 启动、网口、LuCI、从原厂网页安装、`zte-fwslot switch`
+切换到原厂系统、硬件流量卸载。
 
 ## License
 
-本项目沿用 ImmortalWrt 的 [GPL-2.0-only](https://spdx.org/licenses/GPL-2.0-only.html)
-许可证。原始项目及其贡献者的版权归各自所有。
-
-## 构建环境备忘
-
-在 Ubuntu 26.04 + gcc 15 的主机上编译时遇到下面这些报错，对应处理：
-
-- `tools/tar`：`you should not run configure as root` → 加 `FORCE_UNSAFE_CONFIGURE=1`。
-- `linux-atm`：`linux/atmsvc.h: No such file` → 先跑 `scripts/prepare-atm-headers.sh`。
-- `libbpf`：`unknown type name '__u128'` → 仓库已带
-  `package/libs/libbpf/patches/100-u128-types.patch`。
-- `mcfast`：`opt-21-not-found` → 主机装 `llvm-21`。
-- `dae`：拉不到 Go 模块 → `export GOPROXY=https://goproxy.cn,direct GOSUMDB=off`。
-- `package/install`：`find: The relative path ... is insecure` → WSL 里去掉 Windows 的
-  PATH，`export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`。
-
-## 当前固件
-
-| 项 | 值 |
-| --- | --- |
-| 文件名 | `zte-sr1010honk.bin` |
-| 大小 | 37.46 MiB |
-| sha256 | `b0dcd441fbae32698a8080210ba92f9a6b8d2365d0570f4426e8ed42c58a07ce` |
-| 默认 LAN | `10.0.0.10/24` |
-| 代理 | honk（内置，默认不启动） |
-| 主题 | Design |
-
-组件：中兴组网（zte-mesh + launcher）、组播（omcproxy / rtp2httpd / mcfast）、
-多 WAN、SMB 共享、USB 存储、DDNS/UPnP/WOL、honk。
-
-已移除：dae 及其 LuCI、代理分流（FlowProxy）、LXC、fwupdate、ZeroTier、
-WireGuard、Argon/AeroWRT 主题。
-
-刷完启用 honk：
-
-```sh
-uci set honk.config.enabled=1 && uci commit honk
-/etc/init.d/honk enable && /etc/init.d/honk start
-```
-
-内核保持模块方式（不要内建 veth：组网的 ns-run 会检查 `/sys/module/veth`，
-内建后该路径消失，控制器会以 `private-service-network errno=2` 反复重启）。
+本项目沿用 ImmortalWrt 的 [GPL-2.0-only](https://spdx.org/licenses/GPL-2.0-only.html) 许可证。
+原始项目及其贡献者的版权归各自所有。
