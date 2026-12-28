@@ -42,8 +42,8 @@
 | **DHCP** | 起始 `.21`，数量 180，租约 2 小时 | ✅ |
 | **主题** | Bootstrap（唯一） | ✅ |
 | **VPN** | ZeroTier、WireGuard（`wireguard-tools`、`kmod-wireguard`、`luci-proto-wireguard`） | ✅ |
-| **组播** | ZTE IPTV 套件（`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`） | 🟡 编译通过，待实机验证 |
-| **组网** | ZMesh 控制器（`zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `luci-app-zmesh`，无 Wi-Fi 的有线控制器） | 🟡 编译通过，待实机验证 |
+| **组播** | `omcproxy`、`rtp2httpd`、`mcfast` + LuCI 页面（IPTV） | ✅ |
+| **组网** | 中兴组网（`zte-mesh` + launcher：`ns-run`、`mesh-search`、`attach`、`wlan-sync`） | ✅ |
 | **多 WAN** | `mwan3` 负载均衡/故障切换、`luci-app-syncdial` 单线多拨 | ✅ |
 | **存储共享** | `ksmbd`（SMB）+ `wsdd2`、USB 存储 | ✅ |
 | **其他** | DDNS、UPnP、WOL、流量统计、`luci-app-zte-fwslot`、ttyd、tmux、rsync、dig、iftop、nload、htop | ✅ |
@@ -52,21 +52,6 @@
 内核仍保留 honk / eBPF 代理所需的能力（`FUNCTION_TRACER`、BTF、`NFT_QUEUE`、
 `NETFILTER_NETLINK_QUEUE`、`INET_DIAG`、veth），方便以后把本机当旁路使用。
 
-## ZMesh / ZTE IPTV 移植
-
-2026-12-28 从 `ZTE-G7615AV5` 移植（尚未实机验证）：
-
-- **组网**：移除旧 `zte-mesh` / `zte-mesh-launcher` / `luci-app-zte-mesh` 和 `zte_mesh` feed；
-  改为 `zmesh` 控制器（`zmeshd` 1.1.0-r42、`zmeshd-ir`、`zmesh-ctl` 1.1.0-r42、
-  `luci-app-zmesh` 1.1.0-r30）。本仓库 config 未包含 Wi-Fi 驱动/射频包，
-  SR1010 只能作为有线控制器；刷新后如需纯有线控制，请在 LuCI 设置
-  `zmesh.global.role='master'`。
-- **IPTV**：从 G7615AV5 移植 `luci-app-zte-iptv` 2.0.0-r21、`zte-iptv-omcproxy` 1.0.0-r8、
-  `zte-iptv-msd` 1.0.0-r7；移除旧的通用 `omcproxy` / `rtp2httpd` / `mcfast` 配置选择。
-- **构建**：`make -j12` 通过（含 `linux-atm` 7.3 头文件兼容补丁，仅编 `libatm`）。
-  生成 `immortalwrt-zte-zx279133-zte_zxslc-sr1010-squashfs-sysupgrade.bin`，
-  sha256 `3d4025b79ea92b1261b1c15f2c3753f3bc5fafe2edb7d9b4a3f90d92dd215cf7`。
-  仅编译通过，未在本机刷入验证。
 ## 默认设置
 
 - LuCI：<http://10.0.0.10/>，用户名 `root`，默认密码为空
