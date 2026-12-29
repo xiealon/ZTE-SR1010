@@ -1,0 +1,19 @@
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -1,3 +1,2 @@
+-SUBDIRS = include lib test debug qgen q2931 saal sigd maint arpd ilmid man led lane \
+-		mpoad oamd switch config extra br2684
++SUBDIRS = include lib
+ 
+--- a/src/Makefile.in
++++ b/src/Makefile.in
+@@ -319,8 +319,7 @@
+ top_build_prefix = @top_build_prefix@
+ top_builddir = @top_builddir@
+ top_srcdir = @top_srcdir@
+-SUBDIRS = include lib test debug qgen q2931 saal sigd maint arpd ilmid man led lane \
+-		mpoad oamd switch config extra br2684
++SUBDIRS = include lib
+ 
+ all: all-recursive
+ 
