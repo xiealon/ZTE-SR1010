@@ -97,13 +97,46 @@ fi
 old_key="$(zget key)"
 [ -n "$old_key" ] || old_key="$(zget passphrase)"
 old_ssid="$(zget ssid)"
+legacy_main='0'
+# cnjn/zte-mesh (the old ZTE-SR1010 mesh package) kept its Wi-Fi profile in
+# zte_mesh.main.wifi_24g_* / wifi_5g_* instead of zte_mesh.global.*. Adopt
+# that profile too when a unit migrates to zmesh.
+if [ -z "$old_key" ] && [ -z "$old_ssid" ]; then
+	legacy_main='1'
+	old_ssid="$(uci -q get zte_mesh.main.wifi_24g_ssid 2>/dev/null || true)"
+	old_key="$(uci -q get zte_mesh.main.wifi_24g_key 2>/dev/null || true)"
+fi
+[ -n "$old_ssid" ] || [ -z "$old_key" ] || old_ssid='ZTE'
 if [ -n "$old_key" ] || { [ -n "$old_ssid" ] && [ "$old_ssid" != "ZWRT" ]; }; then
-	copy ssid
+	[ -n "$old_ssid" ] && uci set "zmesh.global.ssid=${old_ssid}"
 	uci set "zmesh.global.passphrase=${old_key}"
 	uci -q delete zmesh.global.key
-	for opt in encryption ssid_5g key_5g encryption_5g ssid_5gh key_5gh encryption_5gh; do
-		copy "$opt"
-	done
+	if [ "$legacy_main" = "1" ]; then
+		legacy_security="$(uci -q get zte_mesh.main.wifi_24g_security 2>/dev/null || true)"
+		legacy_sync="$(uci -q get zte_mesh.main.wifi_dual_band_sync 2>/dev/null || true)"
+		[ -n "$legacy_security" ] || legacy_security='sae-mixed'
+		[ -n "$legacy_sync" ] || legacy_sync='1'
+		uci set "zmesh.global.encryption=${legacy_security}"
+		uci set "zmesh.global.ssid_5g=${old_ssid}"
+		uci set "zmesh.global.passphrase_5g=${old_key}"
+		uci set "zmesh.global.encryption_5g=${legacy_security}"
+		if [ "$legacy_sync" = "0" ]; then
+			legacy_5g_ssid="$(uci -q get zte_mesh.main.wifi_5g_ssid 2>/dev/null || true)"
+			legacy_5g_key="$(uci -q get zte_mesh.main.wifi_5g_key 2>/dev/null || true)"
+			legacy_5g_security="$(uci -q get zte_mesh.main.wifi_5g_security 2>/dev/null || true)"
+			legacy_5g_suffix="$(uci -q get zte_mesh.main.wifi_5g_suffix 2>/dev/null || true)"
+			[ -n "$legacy_5g_ssid" ] || legacy_5g_ssid="${old_ssid}${legacy_5g_suffix:--5G}"
+			[ -n "$legacy_5g_key" ] || legacy_5g_key="$old_key"
+			[ -n "$legacy_5g_security" ] || legacy_5g_security="$legacy_security"
+			uci set "zmesh.global.ssid_5g=${legacy_5g_ssid}"
+			uci set "zmesh.global.passphrase_5g=${legacy_5g_key}"
+			uci set "zmesh.global.encryption_5g=${legacy_5g_security}"
+		fi
+	else
+		for opt in encryption ssid_5g key_5g encryption_5g ssid_5gh key_5gh encryption_5gh; do
+			copy "$opt"
+		done
+	fi
 elif [ "$(uci -q get zmesh.global.enabled)" = "1" ] &&
      [ "$(uci -q get zmesh.global.role)" = "controller" ]; then
 	# Enabled controller without a profile: import the user's Wi-Fi on start

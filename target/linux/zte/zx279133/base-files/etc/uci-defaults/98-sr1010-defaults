@@ -25,10 +25,14 @@ uci -q set network.@globals[0].packet_steering='0'
 
 uci -q set system.@system[0].sr1010_defaults='1'
 
-# Mesh seed: same network name/key as the factory AP default.
-if [ -e /etc/config/zte_mesh ]; then
-	uci -q set zte_mesh.main.wifi_24g_ssid='ZTE'
-	uci -q set zte_mesh.main.wifi_24g_key='12345678'
+# Mesh seed: same network name/key as the factory AP default (zmesh schema).
+if [ -e /etc/config/zmesh ]; then
+	uci -q set zmesh.global.ssid='ZTE'
+	uci -q set zmesh.global.ssid_5g='ZTE'
+	uci -q set zmesh.global.encryption='sae-mixed'
+	uci -q set zmesh.global.encryption_5g='sae-mixed'
+	uci -q set zmesh.global.passphrase='12345678'
+	uci -q set zmesh.global.passphrase_5g='12345678'
 fi
 
 # LAN DHCP pool: .21-.200 (180 leases), two-hour leases.
