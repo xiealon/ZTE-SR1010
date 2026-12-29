@@ -59,8 +59,8 @@
 - **组网**：移除旧 `zte-mesh` / `zte-mesh-launcher` / `luci-app-zte-mesh` 和 `zte_mesh` feed；
   改为 `zmesh` 控制器（`zmeshd` 1.1.0-r42、`zmeshd-ir`、`zmesh-ctl` 1.1.0-r42、
   `luci-app-zmesh` 1.1.0-r30）。本仓库 config 未包含 Wi-Fi 驱动/射频包，
-  SR1010 只能作为有线控制器；刷新后如需纯有线控制，请在 LuCI 设置
-  `zmesh.global.role='master'`。2026-12-29 起首启脚本默认就是 `role=master`；从旧 zte-mesh 升级时也会按旧 `zte_mesh.main.mesh_role` 迁移。
+  SR1010 没有本机射频，只能作为有线控制器；2026-12-29 起首启脚本默认
+  `zmesh.global.role='master'`，从旧 zte-mesh 升级时也会按旧 `zte_mesh.main.mesh_role` 迁移。
 - **默认 WiFi**：`98-sr1010-defaults` 改为写 `zmesh.global.ssid/ssid_5g/passphrase/passphrase_5g`（`ZTE` / `12345678`，`sae-mixed`）；`90-zmesh-migrate` 兼容旧 `zte_mesh.main.wifi_24g_* / wifi_5g_*`，带旧配置升级也会迁移；并迁移旧 `zte_mesh.main.mesh_role`（`master` 保留为 `master`）。旧 `zte_mesh.main.wifi_dual_band_sync` 会映射为 `zmesh.global.smart_connect`；首启默认 `smart_connect='1'`（双频合一）。
 - **已移除 ZeroTier**：从 config 去掉 `zerotier` / `luci-app-zerotier` 选择。
 - **无线回程包**：已编入 `zmesh-backhaul` 1.0.0-r4（满足 LuCI 安装检查）；SR1010 无射频，不能做无线回程，只是消除“未安装软件包”提示。
@@ -69,7 +69,13 @@
 - **构建**：`make -j12` 通过（含 `linux-atm` 7.3 头文件兼容补丁，仅编 `libatm`）。
   生成 `immortalwrt-zte-zx279133-zte_zxslc-sr1010-squashfs-sysupgrade.bin`，
   sha256 `32dccad7408f97e8e2b002a8f6356f4f13fbdd6b191f4948f5a445ff42bca3bf`。
-  本次修复后的镜像编译通过，未再次在本机刷入验证。
+  最新的 `884fcac` 镜像编译通过；实机验证的是上一版 `r0-871a726`（尚未包含
+  `zmesh-backhaul` 包）。
+- **实机状态（2026-12-29）**：`r0-871a726` 上 3 个节点全部在线——两台 G1615（有线回程，
+  2.4G/5G SSID 均为 `ZTE`）和一台 ZXSLC SR6110。两台 G1615 首次接入需要在 zmesh 页面
+  “允许加入”（`wps_gate_1905=1`）；原厂 SR6110 需要在**它自己的原厂后台打开 Mesh 兼容模式**
+  才能被 zmesh 识别，zmesh 本身保持 `arch_mode=zmesh_hybrid`。`enrolled` 名单在
+  `/etc/zmesh/enrolled`，保留配置升级/重启后保留。
 ## 默认设置
 
 - LuCI：<http://10.0.0.10/>，用户名 `root`，默认密码为空
