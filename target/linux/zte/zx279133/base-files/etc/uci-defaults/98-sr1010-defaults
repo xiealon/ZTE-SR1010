@@ -27,6 +27,9 @@ uci -q set system.@system[0].sr1010_defaults='1'
 
 # Mesh seed: same network name/key as the factory AP default (zmesh schema).
 if [ -e /etc/config/zmesh ]; then
+	# SR1010 has no local radio: wire-only controller, never take over local Wi-Fi.
+	uci -q set zmesh.global.role='master'
+	uci -q delete zmesh.global.import_local_wifi
 	uci -q set zmesh.global.ssid='ZTE'
 	uci -q set zmesh.global.ssid_5g='ZTE'
 	uci -q set zmesh.global.encryption='sae-mixed'

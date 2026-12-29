@@ -107,6 +107,13 @@ if [ -z "$old_key" ] && [ -z "$old_ssid" ]; then
 	old_key="$(uci -q get zte_mesh.main.wifi_24g_key 2>/dev/null || true)"
 fi
 [ -n "$old_ssid" ] || [ -z "$old_key" ] || old_ssid='ZTE'
+if [ "$legacy_main" = "1" ]; then
+	case "$(uci -q get zte_mesh.main.mesh_role 2>/dev/null || true)" in
+		main|auto) uci set zmesh.global.role='controller' ;;
+		slave|agent) uci set zmesh.global.role='agent' ;;
+		*) uci set zmesh.global.role='master' ;;
+	esac
+fi
 if [ -n "$old_key" ] || { [ -n "$old_ssid" ] && [ "$old_ssid" != "ZWRT" ]; }; then
 	[ -n "$old_ssid" ] && uci set "zmesh.global.ssid=${old_ssid}"
 	uci set "zmesh.global.passphrase=${old_key}"
