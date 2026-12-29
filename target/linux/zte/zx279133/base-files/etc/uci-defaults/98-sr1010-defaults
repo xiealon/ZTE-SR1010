@@ -30,6 +30,7 @@ if [ -e /etc/config/zmesh ]; then
 	# SR1010 has no local radio: wire-only controller, never take over local Wi-Fi.
 	uci -q set zmesh.global.role='master'
 	uci -q delete zmesh.global.import_local_wifi
+	uci -q set zmesh.global.smart_connect='1'
 	uci -q set zmesh.global.ssid='ZTE'
 	uci -q set zmesh.global.ssid_5g='ZTE'
 	uci -q set zmesh.global.encryption='sae-mixed'

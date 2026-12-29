@@ -123,6 +123,7 @@ if [ -n "$old_key" ] || { [ -n "$old_ssid" ] && [ "$old_ssid" != "ZWRT" ]; }; th
 		legacy_sync="$(uci -q get zte_mesh.main.wifi_dual_band_sync 2>/dev/null || true)"
 		[ -n "$legacy_security" ] || legacy_security='sae-mixed'
 		[ -n "$legacy_sync" ] || legacy_sync='1'
+		uci set "zmesh.global.smart_connect=${legacy_sync}"
 		uci set "zmesh.global.encryption=${legacy_security}"
 		uci set "zmesh.global.ssid_5g=${old_ssid}"
 		uci set "zmesh.global.passphrase_5g=${old_key}"
