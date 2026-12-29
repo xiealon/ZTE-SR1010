@@ -42,8 +42,8 @@
 | **DHCP** | 起始 `.21`，数量 180，租约 2 小时 | ✅ |
 | **主题** | Bootstrap（唯一） | ✅ |
 | **VPN** | WireGuard（`wireguard-tools`、`kmod-wireguard`、`luci-proto-wireguard`） | ✅ |
-| **组播** | ZTE IPTV 套件（`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`） | 🟡 编译通过，待实机验证 |
-| **组网** | ZMesh 控制器（`zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `luci-app-zmesh`，无 Wi-Fi 的有线控制器） | 🟡 编译通过，待实机验证 |
+| **组播** | ZTE IPTV 套件（`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`） | ✅ 已实机验证 |
+| **组网** | ZMesh 控制器（`zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `luci-app-zmesh`，无 Wi-Fi 的有线控制器） | ✅ 已实机验证 |
 | **多 WAN** | `mwan3` 负载均衡/故障切换、`luci-app-syncdial` 单线多拨 | ✅ |
 | **存储共享** | `ksmbd`（SMB）+ `wsdd2`、USB 存储 | ✅ |
 | **其他** | DDNS、UPnP、WOL、流量统计、`luci-app-zte-fwslot`、ttyd、tmux、rsync、dig、iftop、nload、htop | ✅ |
