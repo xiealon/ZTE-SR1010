@@ -44,7 +44,7 @@
 | **VPN** | WireGuard（`wireguard-tools`、`kmod-wireguard`、`luci-proto-wireguard`） | ✅ |
 | **组播** | ZTE IPTV 套件（`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`） | ✅ 已实机验证 |
 | **组网** | ZMesh 控制器（`zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `luci-app-zmesh`，无 Wi-Fi 的有线控制器） | ✅ 已实机验证 |
-| **多 WAN** | `mwan3` 负载均衡/故障切换、`luci-app-syncdial` 单线多拨 | ✅ |
+| **多 WAN** | `mwan3` 负载均衡/故障切换（兼容硬件卸载，WAN 状态变化时自动清理旧流）、`luci-app-syncdial` 单线多拨 | ✅ 已实机验证 |
 | **存储共享** | `ksmbd`（SMB）+ `wsdd2`、USB 存储 | ✅ |
 | **其他** | DDNS、UPnP、WOL、流量统计、`luci-app-zte-fwslot`、ttyd、tmux、rsync、dig、iftop、nload、htop | ✅ |
 | **已移除** | ZeroTier、dae、honk、FlowProxy（代理分流）、LXC、fwupdate、Argon/AeroWRT/Design 主题、`v2ray-geoip`/`v2ray-geosite` | ❌ |
@@ -140,6 +140,28 @@ make -j$(nproc)
   （下行受测试机 USB 网卡限制），双向 2335/1880 Mbit/s
 - 路由器自己发出的 TCP：单流约 1.4G，四流约 1.9G，两个核都满
 - 不能硬件卸载的流量（代理等）走 CPU 路径
+
+### 多 WAN 与硬件卸载
+
+`98-sr1010-defaults` 在首启时默认打开 `firewall.flow_offloading='1'` 和
+`flow_offloading_hw='1'`，三层路由/NAT 由 `kmod-zte-fnoffload` 卸载。
+
+`mwan3` 用 fwmark / conntrack mark 为每条连接选择出口；已经进入 flowtable 的连接不会重新经过
+mwan3 的策略路由，所以 WAN 断开或恢复后，旧连接会继续留在原出口。仓库的
+`target/linux/zte/zx279133/base-files/etc/mwan3.user` 会在 mwan3 的 `connected` 和
+`disconnected` 事件执行：
+
+```sh
+/usr/sbin/conntrack -F
+```
+
+清空 conntrack 后，关联的 flowtable / fnoffload 硬件表项也会被移除。新连接重新经过 mwan3
+选路，再进入硬件卸载。已实机验证 `wan_wanb` 主备切换，以及 `balanced` 双线同时分流时断开并恢复
+一条 WAN：两种策略下，已建立的连接均走硬件卸载，切换/恢复后的新连接会按当前策略选路。
+
+注意：`conntrack -F` 会清空所有连接跟踪，WAN 状态变化时现有连接会重建（包括另一条 WAN
+上的连接）；钩子只在 `connected` / `disconnected` 事件执行，不处理普通的 `ifup` / `ifdown`。
+`nft flush flowtable` 在当前 nft 版本不可用，`/proc/net/nf_conntrack` 也是只读的，别用它们清表。
 
 ## 内存启动（initramfs）
 
